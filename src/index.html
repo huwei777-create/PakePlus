@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<title>双色球选号助手 v1.2.5</title>
+<title>双色球选号助手 v1.2.6</title>
 <style>
   :root{
     --ink:#16233B;
@@ -870,12 +870,12 @@
   </button>
   <div class="hero-text">
     <p class="eyebrow">Double Color Ball · 选号数据</p>
-    <h1>双色球选号助手 <span class="version-badge">v1.2.5</span></h1>
+    <h1>双色球选号助手 <span class="version-badge">v1.2.6</span></h1>
     <p class="lede">填入 6 红 + 1 蓝，即时查看和值、跨度、<span class="nw">奇偶</span>、<span class="nw">大小</span>、三区比、连号组数与 AC 值；一键记录，按日期回看，并用冷热曲线对照历史出现次数。</p>
   </div>
   <div class="hero-side">
     <span class="hero-tag"><span class="dot"></span>本地离线 · 数据不上传</span>
-    <span class="layout-hint">点击 logo 切换排版 · 拖动板块可换位</span>
+    <span class="layout-hint">01 / 02 / 03 同屏 · 点击 logo 切换原始长页 · 拖动板块可换位</span>
   </div>
 </header>
 
@@ -1090,7 +1090,7 @@
 </section>
 
 <footer class="shell app-foot">
-  <b>双色球选号助手</b> <span class="footer-version">v1.2.5</span> · 本地离线运行 · 数据仅存于本浏览器
+  <b>双色球选号助手</b> <span class="footer-version">v1.2.6</span> · 本地离线运行 · 数据仅存于本浏览器
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">
@@ -3178,7 +3178,7 @@
     ctx.fill();
 
     pngText(ctx, '双色球选号助手', 120, 77, 26, '800', '#16233B');
-    pngText(ctx, 'v1.2.5', 120 + 226, 77, 11.5, '700', '#8FA2C2');
+    pngText(ctx, 'v1.2.6', 120 + 226, 77, 11.5, '700', '#8FA2C2');
     pngText(ctx, '选号结构分析 · 冷热曲线', 120, 100, 12, '500', '#7D8799');
 
     var dateStr = parseISODate(ui.dateInput.value) ? ui.dateInput.value : todayISO();
@@ -3400,7 +3400,7 @@
     ctx.fill();
 
     pngText(ctx, '双色球选号助手', 120, 77, 26, '800', '#16233B');
-    pngText(ctx, 'v1.2.5', 120 + 226, 77, 11.5, '700', '#8FA2C2');
+    pngText(ctx, 'v1.2.6', 120 + 226, 77, 11.5, '700', '#8FA2C2');
     pngText(ctx, '备选记录 · 共 ' + records.length + ' 注 / ' + dates.length + ' 个日期',
       120, 100, 12, '500', '#7D8799');
 
@@ -3720,9 +3720,11 @@
 
   /* ---------------- 三板块拖拽排版 ---------------- */
   var LAYOUT_KEY = 'ssq-helper-layout-v1';
+  var LAYOUT_MODE_KEY = 'ssq-helper-layout-mode-v2';
   var layout = {
     active: false,
     ready: false,
+    mode: 'workspace',
     order: { top: '01', left: '02', right: '03' },
     ratio: { h01: 0.56, w02: 0.34, h02: 0.28 },
     homes: {},
@@ -3864,12 +3866,12 @@
   function updateLayoutBadge() {
     var badge = $('layoutState');
     var btn = $('layoutToggle');
-    if (badge) badge.textContent = layout.active ? '自' : '原';
+    if (badge) badge.textContent = layout.active ? '三' : '原';
     if (btn) {
       btn.setAttribute('aria-pressed', String(layout.active));
       btn.title = layout.active
-        ? '当前：上次拖拽后的排版（点击回到原始排版）'
-        : '当前：原始排版（点击回到上次拖拽后的排版）';
+        ? '当前：三板块同屏（01 / 02 / 03 一屏操作，点击回到原始长页排版）'
+        : '当前：原始长页排版（点击回到三板块同屏）';
     }
   }
 
@@ -3888,7 +3890,7 @@
     applyGridSize();
     updateLayoutBadge();
     scheduleHeatRender();
-    if (!silent) showToast('已进入可拖拽排版：拖动板块可互换位置，拖动分隔条可调整边界');
+    if (!silent) showToast('已切换到三板块同屏：01 / 02 / 03 同时可见，拖动板块可互换位置');
   }
 
   function exitCustomLayout(silent) {
@@ -3915,18 +3917,37 @@
   }
 
   function toggleLayout() {
-    if (layout.active) exitCustomLayout();
-    else enterCustomLayout();
+    if (layout.active) {
+      layout.mode = 'original';
+      exitCustomLayout();
+    } else {
+      layout.mode = 'workspace';
+      enterCustomLayout();
+    }
+    persistLayout();
+  }
+
+  function applyLayoutMode() {
+    if (layout.mode === 'original') {
+      exitCustomLayout(true);
+    } else if (window.innerWidth > 860) {
+      enterCustomLayout(true);
+    } else {
+      exitCustomLayout(true);
+    }
   }
 
   function persistLayout() {
     try {
       localStorage.setItem(LAYOUT_KEY, JSON.stringify({ order: layout.order, ratio: layout.ratio }));
+      localStorage.setItem(LAYOUT_MODE_KEY, layout.mode);
     } catch (err) { /* 忽略 */ }
   }
 
   function loadLayout() {
     try {
+      var mode = localStorage.getItem(LAYOUT_MODE_KEY);
+      if (mode === 'original' || mode === 'workspace') layout.mode = mode;
       var raw = localStorage.getItem(LAYOUT_KEY);
       if (!raw) return;
       var data = JSON.parse(raw);
@@ -4116,6 +4137,9 @@
     window.addEventListener('pointerup', onLayoutPointerUp);
     window.addEventListener('pointercancel', onLayoutPointerUp);
     window.addEventListener('resize', function () {
+      if (layout.mode === 'workspace') {
+        applyLayoutMode();
+      }
       if (!layout.active) return;
       applySlotAreas();
       applyGridSize();
@@ -4124,6 +4148,7 @@
     if (ui.layoutToggle) ui.layoutToggle.addEventListener('click', toggleLayout);
     loadLayout();
     updateLayoutBadge();
+    applyLayoutMode();
     if (ui.heatChart && typeof ResizeObserver === 'function') {
       var lastW = 0;
       var ro = new ResizeObserver(function (entries) {
